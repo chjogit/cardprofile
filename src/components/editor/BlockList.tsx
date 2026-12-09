@@ -2,6 +2,7 @@
 
 import { Add01Icon, Delete02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { GlassCard } from "@/components/liquid-glass";
 import { GlassButton } from "@/components/ui/glass-button";
 
 import {
@@ -65,8 +66,9 @@ function SortableItem({
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`rounded-2xl border bg-surface ${isDragging ? "z-10 border-cobalt shadow-lg" : "border-line"}`}
+      className={`relative rounded-2xl ${isDragging ? "z-10 ring-2 ring-cobalt" : ""}`}
     >
+      <GlassCard className="rounded-2xl">
       <div className="flex items-center gap-1 py-1 pl-1 pr-2">
         <button
           ref={setActivatorNodeRef}
@@ -96,10 +98,11 @@ function SortableItem({
         />
       </div>
       {open && (
-        <div className="border-t border-line px-4 pb-4 pt-3">
+        <div className="border-t border-black/5 px-4 pb-4 pt-3">
           <BlockEditor block={block} design={design} onChange={onChange} />
         </div>
       )}
+      </GlassCard>
     </li>
   );
 }
