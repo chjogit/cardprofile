@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { DemoNotice } from "@/components/DemoNotice";
+import { GlassButton } from "@/components/liquid-glass";
+import { GlassInput } from "@/components/liquid-glass/glass-input";
 import { signIn, signInWithGoogle, signUp } from "@/lib/store";
 import { isSupabaseConfigured } from "@/lib/supabase";
 
@@ -72,19 +74,22 @@ export function LoginForm() {
           <br />
           처음이면 자동으로 가입돼요.
         </p>
-        <button
+        <GlassButton
           type="button"
+          size="lg"
+          material="tinted"
+          iconPosition="start"
+          icon={<GoogleMark />}
           onClick={async () => {
             setBusy(true);
             await google();
             setBusy(false);
           }}
           disabled={busy}
-          className="btn btn-ghost mt-8 w-full gap-3 bg-surface py-3 text-base disabled:opacity-60"
+          className="mt-8 w-full bg-white text-ink"
         >
-          <GoogleMark />
           {busy ? "Google로 이동 중..." : "Google로 계속하기"}
-        </button>
+        </GlassButton>
         {error && (
           <p className="mt-3 text-sm text-red-600" role="alert">
             {error}
@@ -109,32 +114,34 @@ export function LoginForm() {
       <form onSubmit={submit} className="mt-6 flex flex-col gap-3">
         <label className="flex flex-col gap-1.5 text-sm font-medium">
           이메일
-          <input
-            className="field"
+          <GlassInput
+            className="w-full"
+            clearLabel="이메일 지우기"
             type="email"
             required
             autoComplete="email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onValueChange={(v) => setEmail(v)}
           />
         </label>
         <label className="flex flex-col gap-1.5 text-sm font-medium">
           비밀번호
-          <input
-            className="field"
+          <GlassInput
+            className="w-full"
+            clearable={false}
             type="password"
             required
             autoComplete={isSignup ? "new-password" : "current-password"}
             minLength={isSignup ? 8 : undefined}
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onValueChange={(v) => setPassword(v)}
           />
         </label>
         {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
         {info && <p className="text-sm text-cobalt" role="status">{info}</p>}
-        <button className="btn btn-primary mt-2 py-3" disabled={busy}>
+        <GlassButton type="submit" size="lg" material="tinted" className="mt-2 w-full bg-cobalt text-white" disabled={busy}>
           {busy ? "잠시만요..." : isSignup ? "가입하기" : "로그인"}
-        </button>
+        </GlassButton>
       </form>
 
       <p className="mt-6 text-sm text-ink-soft">

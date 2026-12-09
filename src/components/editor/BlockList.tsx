@@ -1,5 +1,9 @@
 "use client";
 
+import { Add01Icon, Delete02Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { GlassButton } from "@/components/liquid-glass";
+
 import {
   DndContext,
   KeyboardSensor,
@@ -83,12 +87,13 @@ function SortableItem({
           <span className="shrink-0 text-sm font-semibold">{BLOCK_LABELS[block.type]}</span>
           <span className="truncate text-sm text-ink-soft">{summary(block)}</span>
         </button>
-        <button
+        <GlassButton
+          size="sm"
+          aria-label={`${BLOCK_LABELS[block.type]} 블록 삭제`}
+          className="w-8 shrink-0 !px-0"
+          icon={<HugeiconsIcon icon={Delete02Icon} />}
           onClick={onRemove}
-          className="shrink-0 rounded-lg px-2 py-1.5 text-xs text-ink-soft hover:bg-red-50 hover:text-red-600"
-        >
-          삭제
-        </button>
+        />
       </div>
       {open && (
         <div className="border-t border-line px-4 pb-4 pt-3">
@@ -154,9 +159,9 @@ export function BlockList({
         <p className="mb-2 text-sm font-semibold">블록 추가</p>
         <div className="flex flex-wrap gap-2">
           {ADDABLE.map((t) => (
-            <button key={t} onClick={() => add(t)} className="btn btn-ghost px-3.5 py-2">
-              + {BLOCK_LABELS[t]}
-            </button>
+            <GlassButton key={t} size="sm" iconPosition="start" icon={<HugeiconsIcon icon={Add01Icon} />} onClick={() => add(t)}>
+              {BLOCK_LABELS[t]}
+            </GlassButton>
           ))}
         </div>
       </div>

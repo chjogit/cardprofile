@@ -1,9 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { Add01Icon, MinusSignIcon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { FontLoader } from "@/components/FontLoader";
+import { GlassButton, GlassTabs } from "@/components/liquid-glass";
+import { RangeSlider } from "@/components/liquid-glass/controls/RangeSlider";
+import { Switch } from "@/components/liquid-glass/controls/Switch";
+import { GlassPopover, GlassPopoverContent, GlassPopoverTrigger } from "@/components/liquid-glass/glass-popover";
 import { FONTS, FONT_LANGS, fontStack, getFontDef, type FontLang } from "@/lib/fonts";
 import type { TextStyle } from "@/lib/types";
+import { useWebGL2 } from "@/lib/useWebGL2";
 
 export function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -71,24 +78,14 @@ export function Segmented<T extends string>({
   fill?: boolean;
 }) {
   return (
-    <div
-      role="group"
+    <GlassTabs
       aria-label={label}
-      className={`rounded-lg border border-line bg-surface p-0.5 ${fill ? "grid grid-flow-col auto-cols-fr" : "flex"}`}
-    >
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          title={o.title}
-          aria-pressed={value === o.value}
-          onClick={() => onChange(o.value)}
-          className="min-w-8 rounded-md px-2 py-1 text-center text-xs text-ink-soft aria-pressed:bg-ink aria-pressed:text-white"
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
+      size="sm"
+      className={fill ? "w-full" : undefined}
+      value={value}
+      onValueChange={onChange}
+      options={options.map((o) => ({ value: o.value, label: o.label, "aria-label": o.title }))}
+    />
   );
 }
 
@@ -109,18 +106,26 @@ export function Slider({
   onChange: (v: number) => void;
   label: string;
 }) {
+  const gl = useWebGL2();
+  // 줄 왼쪽에 이미 이름이 있어서, 슬라이더 자체의 이름은 화면 낭독기에만 들려준다
   return (
     <span className="flex items-center gap-2">
-      <input
-        type="range"
-        aria-label={label}
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="w-28 accent-[var(--cobalt)]"
-      />
+      {gl ? (
+        <span className="w-32 [&_label]:sr-only">
+          <RangeSlider size="sm" color="#2f45ff" label={label} showValue={false} min={min} max={max} step={step} value={value} onChange={onChange} />
+        </span>
+      ) : (
+        <input
+          type="range"
+          aria-label={label}
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          onChange={(e) => onChange(Number(e.target.value))}
+          className="w-32 accent-[var(--cobalt)]"
+        />
+      )}
       <span className="w-10 text-right text-xs tabular-nums text-ink-soft">
         {value}
         {unit}
@@ -129,21 +134,50 @@ export function Slider({
   );
 }
 
-export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+/** 켜고 끄는 스위치. showLabel이면 이름을 스위치 왼쪽에 보여준다. */
+export function SwitchControl({
+  checked,
+  onChange,
+  label,
+  showLabel,
+  disabled,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  label: string;
+  showLabel?: boolean;
+  disabled?: boolean;
+}) {
+  const gl = useWebGL2();
+  if (gl) {
+    return (
+      <span className={showLabel ? "text-sm" : "[&_label]:sr-only"}>
+        <Switch size="sm" labelSide="left" color="#2f45ff" label={label} checked={checked} disabled={disabled} onChange={onChange} />
+      </span>
+    );
+  }
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      onClick={() => onChange(!checked)}
-      className="relative h-6 w-10 rounded-full bg-line transition-colors aria-checked:bg-cobalt"
-    >
-      <span
-        className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-[left] ${checked ? "left-[18px]" : "left-0.5"}`}
-      />
-    </button>
+    <span className="flex items-center gap-2 text-sm">
+      {showLabel && <span aria-hidden="true">{label}</span>}
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-label={label}
+        disabled={disabled}
+        onClick={() => onChange(!checked)}
+        className="relative h-6 w-10 rounded-full bg-line transition-colors aria-checked:bg-cobalt disabled:opacity-60"
+      >
+        <span
+          className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-[left] motion-reduce:transition-none ${checked ? "left-[18px]" : "left-0.5"}`}
+        />
+      </button>
+    </span>
   );
+}
+
+export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  return <SwitchControl checked={checked} onChange={onChange} label={label} />;
 }
 
 const PREVIEW_TEXT =
@@ -162,103 +196,72 @@ export function FontPicker({
   const current = getFontDef(value);
   const [open, setOpen] = useState(false);
   const [lang, setLang] = useState<FontLang>(current?.lang ?? "ko");
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("mousedown", close);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [open]);
-
   const sample = FONT_LANGS.find((l) => l.id === lang)!.sample;
+  const pick = (id: string | undefined) => {
+    onChange(id);
+    setOpen(false);
+  };
 
   return (
-    <div ref={ref} className="relative">
+    <GlassPopover open={open} onOpenChange={setOpen}>
       {/* 미리보기용으로 글꼴 이름과 예시 글자만 담긴 작은 파일을 받는다 */}
       <FontLoader defs={FONTS.filter((f) => f.source === "google")} text={PREVIEW_TEXT} />
       {open && <FontLoader defs={FONTS.filter((f) => f.source === "noonnu")} />}
-      <button
-        type="button"
-        onClick={() => setOpen(!open)}
-        aria-expanded={open}
-        className="field flex w-40 items-center justify-between gap-2 text-left"
-        style={{ fontFamily: fontStack(value) }}
-      >
-        <span className="truncate">{current?.name ?? "기본 글꼴"}</span>
-        <span aria-hidden="true" className="text-ink-soft">▾</span>
-      </button>
-      {open && (
-        <div className="absolute right-0 z-30 mt-1 w-72 overflow-hidden rounded-xl border border-line bg-surface shadow-xl">
-          <div className="flex border-b border-line">
-            {FONT_LANGS.map((l) => (
+      <GlassPopoverTrigger className="w-40 justify-between">
+        <span className="truncate" style={{ fontFamily: fontStack(value) }}>
+          {current?.name ?? "기본 글꼴"}
+        </span>
+      </GlassPopoverTrigger>
+      <GlassPopoverContent className="w-72">
+        <GlassTabs
+          aria-label="글꼴 언어"
+          size="sm"
+          className="w-full"
+          value={lang}
+          onValueChange={setLang}
+          options={FONT_LANGS.map((l) => ({ value: l.id, label: l.name }))}
+        />
+        <ul className="mt-2 max-h-80 overflow-y-auto" role="listbox" aria-label="글꼴">
+          {allowDefault && (
+            <li>
               <button
-                key={l.id}
                 type="button"
-                aria-pressed={lang === l.id}
-                onClick={() => setLang(l.id)}
-                className="flex-1 py-2 text-sm text-ink-soft aria-pressed:font-semibold aria-pressed:text-cobalt aria-pressed:shadow-[inset_0_-2px_0_var(--cobalt)]"
+                role="option"
+                aria-selected={!value}
+                onClick={() => pick(undefined)}
+                className="w-full rounded-xl px-3 py-2 text-left text-sm hover:bg-black/5 aria-selected:bg-cobalt-soft"
               >
-                {l.name}
+                카드 기본 글꼴 따르기
               </button>
-            ))}
-          </div>
-          <ul className="max-h-80 overflow-y-auto py-1" role="listbox" aria-label="글꼴">
-            {allowDefault && (
-              <li>
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={!value}
-                  onClick={() => {
-                    onChange(undefined);
-                    setOpen(false);
-                  }}
-                  className="w-full px-3 py-2 text-left text-sm hover:bg-paper aria-selected:bg-cobalt-soft"
-                >
-                  카드 기본 글꼴 따르기
-                </button>
-              </li>
-            )}
-            {FONTS.filter((f) => f.lang === lang).map((f) => (
-              <li key={f.id}>
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={value === f.id}
-                  onClick={() => {
-                    onChange(f.id);
-                    setOpen(false);
-                  }}
-                  className="flex w-full items-baseline justify-between gap-2 px-3 py-2 text-left hover:bg-paper aria-selected:bg-cobalt-soft"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate text-[15px]" style={{ fontFamily: fontStack(f.id) }}>
-                      {f.name}
-                    </span>
-                    <span className="block truncate text-xs text-ink-soft" style={{ fontFamily: fontStack(f.id) }}>
-                      {sample}
-                    </span>
+            </li>
+          )}
+          {FONTS.filter((f) => f.lang === lang).map((f) => (
+            <li key={f.id}>
+              <button
+                type="button"
+                role="option"
+                aria-selected={value === f.id}
+                onClick={() => pick(f.id)}
+                className="flex w-full items-baseline justify-between gap-2 rounded-xl px-3 py-2 text-left hover:bg-black/5 aria-selected:bg-cobalt-soft"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate text-[15px]" style={{ fontFamily: fontStack(f.id) }}>
+                    {f.name}
                   </span>
-                  <span className="shrink-0 text-[11px] text-ink-soft">{f.source === "noonnu" ? "눈누" : "Google"}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </div>
+                  <span className="block truncate text-xs text-ink-soft" style={{ fontFamily: fontStack(f.id) }}>
+                    {sample}
+                  </span>
+                </span>
+                <span className="shrink-0 text-[11px] text-ink-soft">{f.source === "noonnu" ? "눈누" : "Google"}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </GlassPopoverContent>
+    </GlassPopover>
   );
 }
 
-/** 글씨 꾸미기: 글꼴, 크기, 색, 굵게/기울임/밑줄, 정렬 */
 export function TextStyleEditor({
   value = {},
   onChange,
@@ -294,15 +297,14 @@ export function TextStyleEditor({
         <FontPicker value={value.font} onChange={(font) => set({ font })} allowDefault />
       </Row>
       <Row label="크기">
-        <span className="flex items-center gap-1">
-          <button
-            type="button"
+        <span className="flex items-center gap-2">
+          <GlassButton
+            size="sm"
             aria-label="글씨 작게"
-            className="h-7 w-7 rounded-md border border-line bg-surface"
+            className="w-8 !px-0"
+            icon={<HugeiconsIcon icon={MinusSignIcon} />}
             onClick={() => set({ size: Math.max(10, size - 1) })}
-          >
-            −
-          </button>
+          />
           <input
             type="number"
             aria-label="글씨 크기"
@@ -310,32 +312,32 @@ export function TextStyleEditor({
             max={64}
             value={size}
             onChange={(e) => set({ size: Math.min(64, Math.max(10, Number(e.target.value) || defaultSize)) })}
-            className="h-7 w-12 rounded-md border border-line bg-surface text-center text-sm tabular-nums"
+            className="h-8 w-12 rounded-lg border border-line bg-surface text-center text-sm tabular-nums"
           />
-          <button
-            type="button"
+          <GlassButton
+            size="sm"
             aria-label="글씨 크게"
-            className="h-7 w-7 rounded-md border border-line bg-surface"
+            className="w-8 !px-0"
+            icon={<HugeiconsIcon icon={Add01Icon} />}
             onClick={() => set({ size: Math.min(64, size + 1) })}
-          >
-            +
-          </button>
+          />
         </span>
       </Row>
       <Row label="꾸미기">
-        <div role="group" aria-label="글씨 꾸미기" className="flex gap-1">
+        <div role="group" aria-label="글씨 꾸미기" className="flex gap-2">
           {toggles.map((t) => (
-            <button
+            <GlassButton
               key={t.key}
-              type="button"
+              size="sm"
               title={t.title}
               aria-label={t.title}
               aria-pressed={Boolean(value[t.key])}
+              material={value[t.key] ? "tinted" : "clear"}
+              className={`w-8 !px-0 ${value[t.key] ? "bg-ink text-white" : ""}`}
               onClick={() => set({ [t.key]: !value[t.key] })}
-              className="h-7 w-8 rounded-md border border-line bg-surface text-sm aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white"
             >
               {t.label}
-            </button>
+            </GlassButton>
           ))}
         </div>
         <ColorInput label="글씨 색" value={value.color} placeholder={defaultColor} onChange={(color) => set({ color })} />

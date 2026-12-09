@@ -16,6 +16,8 @@ const eslintConfig = defineConfig([
     "video/**",
     // OpenNext 빌드 산출물
     ".open-next/**",
+    // Liquid Glass UI 원본 파일(수정 금지, 원본 그대로 복사한 외부 코드)
+    "src/components/liquid-glass/**",
   ]),
 ]);
 
