@@ -1,13 +1,9 @@
 "use client";
 
-import { Add01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { GlassButton } from "@/components/ui/glass-button";
-
 import { useState } from "react";
 import { uploadImage } from "@/lib/store";
 import type { Block, Design, SocialPlatform } from "@/lib/types";
-import { ColorInput, Row, Segmented, Slider, TextStyleEditor, Toggle } from "./controls";
+import { ColorInput, PlainControls, Row, Segmented, Slider, TextStyleEditor, Toggle } from "./controls";
 import { PLATFORMS, PLATFORM_ORDER, normalizeUrl, socialUrl } from "@/lib/social";
 import { SocialIcon } from "../SocialIcon";
 
@@ -77,9 +73,9 @@ function AvatarInput({ value, name, onChange }: { value: string; name: string; o
             <input type="file" accept="image/*" className="sr-only" onChange={pick} disabled={busy} />
           </label>
           {value && (
-            <GlassButton size="sm" onClick={() => onChange("")}>
+            <button type="button" className="btn btn-ghost px-3.5 py-2" onClick={() => onChange("")}>
               지우기
-            </GlassButton>
+            </button>
           )}
         </div>
       </div>
@@ -105,9 +101,9 @@ function ImageInput({ value, onChange, label }: { value: string; onChange: (v: s
           <input type="file" accept="image/*" className="sr-only" onChange={pick} disabled={busy} />
         </label>
         {value && (
-          <GlassButton className="shrink-0" onClick={() => onChange("")}>
+          <button type="button" className="btn btn-ghost shrink-0 px-3" onClick={() => onChange("")}>
             지우기
-          </GlassButton>
+          </button>
         )}
       </div>
       {error && <span className="text-red-600" role="alert">{error}</span>}
@@ -178,7 +174,7 @@ function BlockContent({ block, onChange }: Omit<Props, "design">) {
             return (
               <div key={i} className="flex flex-col gap-1.5">
                 <div className="flex items-center gap-2">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-paper text-ink">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-paper text-ink">
                     <SocialIcon platform={it.platform} size={18} />
                   </span>
                   <select
@@ -200,24 +196,25 @@ function BlockContent({ block, onChange }: Omit<Props, "design">) {
                     value={it.value}
                     onChange={(e) => set({ value: e.target.value })}
                   />
-                  <GlassButton
+                  <button
+                    type="button"
+                    className="btn btn-ghost shrink-0 px-3"
                     aria-label="이 아이콘 빼기"
-                    className="w-10 shrink-0 !px-0"
-                    icon={<HugeiconsIcon icon={Cancel01Icon} />}
                     onClick={() => onChange({ ...block, items: block.items.filter((_, j) => j !== i) })}
-                  />
+                  >
+                    ✕
+                  </button>
                 </div>
-                <div className="pl-12">
+                <div className="pl-11">
                   <ResolvedUrl url={socialUrl(it.platform, it.value)} />
                 </div>
               </div>
             );
           })}
           <p className="text-xs text-ink-soft">아이디만 적어도 되고, 전체 주소를 붙여넣어도 돼요.</p>
-          <GlassButton
-            className="self-start"
-            iconPosition="start"
-            icon={<HugeiconsIcon icon={Add01Icon} />}
+          <button
+            type="button"
+            className="btn btn-ghost self-start"
             onClick={() => {
               const used = new Set(block.items.map((x) => x.platform));
               const next = PLATFORM_ORDER.find((k) => !used.has(k)) ?? "website";
@@ -225,7 +222,7 @@ function BlockContent({ block, onChange }: Omit<Props, "design">) {
             }}
           >
             SNS 추가
-          </GlassButton>
+          </button>
         </div>
       );
     case "image":
@@ -431,9 +428,11 @@ function BlockDesign({ block, design, onChange }: Props) {
   }
 }
 
+// 블록 카드 안은 Liquid Glass 없이 평범한 컨트롤로 그린다(카드 머리의 휴지통만 글래스).
 export function BlockEditor(props: Props) {
   const [view, setView] = useState<"content" | "design">("content");
   return (
+    <PlainControls.Provider value={true}>
     <div className="flex flex-col gap-3">
       {props.block.type !== "divider" && (
         <Segmented
@@ -453,5 +452,6 @@ export function BlockEditor(props: Props) {
         <BlockDesign {...props} />
       )}
     </div>
+    </PlainControls.Provider>
   );
 }

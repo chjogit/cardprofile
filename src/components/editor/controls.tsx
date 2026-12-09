@@ -1,16 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Add01Icon, MinusSignIcon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { FontLoader } from "@/components/FontLoader";
 import { GlassTabs } from "@/components/liquid-glass";
-import { GlassButton } from "@/components/ui/glass-button";
 import { RangeSlider } from "@/components/liquid-glass/controls/RangeSlider";
 import { Switch } from "@/components/liquid-glass/controls/Switch";
 import { FONTS, FONT_LANGS, fontStack, getFontDef, type FontLang } from "@/lib/fonts";
 import type { TextStyle } from "@/lib/types";
 import { useWebGL2 } from "@/lib/useWebGL2";
+
+/** true면 이 아래 컨트롤은 Liquid Glass 없이 평범하게 그린다(블록 카드 안). */
+export const PlainControls = createContext(false);
 
 export function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -77,6 +77,29 @@ export function Segmented<T extends string>({
   // true면 가로폭을 가득 채우고 버튼을 같은 너비로 나눈다
   fill?: boolean;
 }) {
+  const plain = useContext(PlainControls);
+  if (plain) {
+    return (
+      <div
+        role="group"
+        aria-label={label}
+        className={`rounded-lg border border-line bg-surface p-0.5 ${fill ? "grid grid-flow-col auto-cols-fr" : "flex"}`}
+      >
+        {options.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            title={o.title}
+            aria-pressed={value === o.value}
+            onClick={() => onChange(o.value)}
+            className="min-w-8 rounded-md px-2 py-1 text-center text-xs text-ink-soft aria-pressed:bg-ink aria-pressed:text-white"
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+    );
+  }
   return (
     <GlassTabs
       aria-label={label}
@@ -106,7 +129,9 @@ export function Slider({
   onChange: (v: number) => void;
   label: string;
 }) {
-  const gl = useWebGL2();
+  const webgl = useWebGL2();
+  const plain = useContext(PlainControls);
+  const gl = webgl && !plain;
   // 줄 왼쪽에 이미 이름이 있어서, 슬라이더 자체의 이름은 화면 낭독기에만 들려준다
   return (
     <span className="flex items-center gap-2">
@@ -148,7 +173,9 @@ export function SwitchControl({
   showLabel?: boolean;
   disabled?: boolean;
 }) {
-  const gl = useWebGL2();
+  const webgl = useWebGL2();
+  const plain = useContext(PlainControls);
+  const gl = webgl && !plain;
   if (gl) {
     return (
       <span className={showLabel ? "text-sm" : "[&_label]:sr-only"}>
@@ -328,14 +355,15 @@ export function TextStyleEditor({
         <FontPicker value={value.font} onChange={(font) => set({ font })} allowDefault />
       </Row>
       <Row label="크기">
-        <span className="flex items-center gap-2">
-          <GlassButton
-            size="sm"
+        <span className="flex items-center gap-1">
+          <button
+            type="button"
             aria-label="글씨 작게"
-            className="w-8 !px-0"
-            icon={<HugeiconsIcon icon={MinusSignIcon} />}
+            className="h-7 w-7 rounded-md border border-line bg-surface"
             onClick={() => set({ size: Math.max(10, size - 1) })}
-          />
+          >
+            −
+          </button>
           <input
             type="number"
             aria-label="글씨 크기"
@@ -343,32 +371,32 @@ export function TextStyleEditor({
             max={64}
             value={size}
             onChange={(e) => set({ size: Math.min(64, Math.max(10, Number(e.target.value) || defaultSize)) })}
-            className="h-8 w-12 rounded-lg border border-line bg-surface text-center text-sm tabular-nums"
+            className="h-7 w-12 rounded-md border border-line bg-surface text-center text-sm tabular-nums"
           />
-          <GlassButton
-            size="sm"
+          <button
+            type="button"
             aria-label="글씨 크게"
-            className="w-8 !px-0"
-            icon={<HugeiconsIcon icon={Add01Icon} />}
+            className="h-7 w-7 rounded-md border border-line bg-surface"
             onClick={() => set({ size: Math.min(64, size + 1) })}
-          />
+          >
+            +
+          </button>
         </span>
       </Row>
       <Row label="꾸미기">
-        <div role="group" aria-label="글씨 꾸미기" className="flex gap-2">
+        <div role="group" aria-label="글씨 꾸미기" className="flex gap-1">
           {toggles.map((t) => (
-            <GlassButton
+            <button
               key={t.key}
-              size="sm"
+              type="button"
               title={t.title}
               aria-label={t.title}
               aria-pressed={Boolean(value[t.key])}
-              material={value[t.key] ? "tinted" : "clear"}
-              className={`w-8 !px-0 ${value[t.key] ? "bg-ink text-white" : ""}`}
               onClick={() => set({ [t.key]: !value[t.key] })}
+              className="h-7 w-8 rounded-md border border-line bg-surface text-sm aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white"
             >
               {t.label}
-            </GlassButton>
+            </button>
           ))}
         </div>
         <ColorInput label="글씨 색" value={value.color} placeholder={defaultColor} onChange={(color) => set({ color })} />
