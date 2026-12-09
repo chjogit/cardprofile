@@ -2,9 +2,7 @@
 
 import { Add01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { GlassButton } from "@/components/liquid-glass";
-import { GlassInput } from "@/components/liquid-glass/glass-input";
-import { GlassSelect } from "@/components/liquid-glass/glass-select";
+import { GlassButton } from "@/components/ui/glass-button";
 
 import { useState } from "react";
 import { uploadImage } from "@/lib/store";
@@ -95,13 +93,12 @@ function ImageInput({ value, onChange, label }: { value: string; onChange: (v: s
   return (
     <Field label={label}>
       <div className="flex gap-2">
-        <GlassInput
-          className="min-w-0 flex-1"
-          clearable={false}
+        <input
+          className="field"
           placeholder="이미지 주소 붙여넣기"
           value={value.startsWith("data:") ? "업로드한 이미지" : value}
           readOnly={value.startsWith("data:")}
-          onValueChange={(v) => onChange(v)}
+          onChange={(e) => onChange(e.target.value)}
         />
         <label className="btn btn-ghost shrink-0 cursor-pointer px-3">
           {busy ? "올리는 중..." : "올리기"}
@@ -125,7 +122,7 @@ function BlockContent({ block, onChange }: Omit<Props, "design">) {
         <div className="flex flex-col gap-3">
           <AvatarInput value={block.avatar} name={block.name} onChange={(avatar) => onChange({ ...block, avatar })} />
           <Field label="이름">
-            <GlassInput className="w-full" clearLabel="이름 지우기" value={block.name} onValueChange={(name) => onChange({ ...block, name })} />
+            <input className="field" value={block.name} onChange={(e) => onChange({ ...block, name: e.target.value })} />
           </Field>
           <Field label="소개">
             <textarea
@@ -150,22 +147,20 @@ function BlockContent({ block, onChange }: Omit<Props, "design">) {
       return (
         <div className="flex flex-col gap-3">
           <Field label="버튼 이름">
-            <GlassInput
-              className="w-full"
-              clearLabel="버튼 이름 지우기"
+            <input
+              className="field"
               placeholder="예: 포트폴리오 보기"
               value={block.label}
-              onValueChange={(label) => onChange({ ...block, label })}
+              onChange={(e) => onChange({ ...block, label: e.target.value })}
             />
           </Field>
           <Field label="이동할 주소">
-            <GlassInput
-              className="w-full"
-              clearLabel="주소 지우기"
+            <input
+              className="field"
               inputMode="url"
               placeholder="예: naver.com 또는 https://..."
               value={block.url}
-              onValueChange={(url) => onChange({ ...block, url })}
+              onChange={(e) => onChange({ ...block, url: e.target.value })}
             />
           </Field>
           <ResolvedUrl url={normalizeUrl(block.url)} />
@@ -182,35 +177,37 @@ function BlockContent({ block, onChange }: Omit<Props, "design">) {
             };
             return (
               <div key={i} className="flex flex-col gap-1.5">
-                <div className="flex items-end gap-2">
-                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white/70 text-ink">
+                <div className="flex items-center gap-2">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-paper text-ink">
                     <SocialIcon platform={it.platform} size={18} />
                   </span>
-                  <GlassSelect
-                    className="min-w-0 flex-1"
-                    label={<span className="sr-only">SNS 종류</span>}
+                  <select
+                    className="field w-[7.5rem] shrink-0"
+                    aria-label="SNS 종류"
                     value={it.platform}
-                    onValueChange={(v) => v && set({ platform: v as SocialPlatform })}
-                    options={PLATFORM_ORDER.map((k) => ({ value: k, label: PLATFORMS[k].name }))}
+                    onChange={(e) => set({ platform: e.target.value as SocialPlatform })}
+                  >
+                    {PLATFORM_ORDER.map((k) => (
+                      <option key={k} value={k}>
+                        {PLATFORMS[k].name}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    className="field"
+                    aria-label={`${PLATFORMS[it.platform].name} ${PLATFORMS[it.platform].placeholder}`}
+                    placeholder={PLATFORMS[it.platform].placeholder}
+                    value={it.value}
+                    onChange={(e) => set({ value: e.target.value })}
                   />
                   <GlassButton
-                    size="lg"
                     aria-label="이 아이콘 빼기"
-                    className="w-12 shrink-0 !px-0"
+                    className="w-10 shrink-0 !px-0"
                     icon={<HugeiconsIcon icon={Cancel01Icon} />}
                     onClick={() => onChange({ ...block, items: block.items.filter((_, j) => j !== i) })}
                   />
                 </div>
-                <GlassInput
-                  size="lg"
-                  className="w-full"
-                  clearLabel="지우기"
-                  aria-label={`${PLATFORMS[it.platform].name} ${PLATFORMS[it.platform].placeholder}`}
-                  placeholder={PLATFORMS[it.platform].placeholder}
-                  value={it.value}
-                  onValueChange={(value) => set({ value })}
-                />
-                <div className="px-1">
+                <div className="pl-12">
                   <ResolvedUrl url={socialUrl(it.platform, it.value)} />
                 </div>
               </div>
@@ -236,7 +233,7 @@ function BlockContent({ block, onChange }: Omit<Props, "design">) {
         <div className="flex flex-col gap-3">
           <ImageInput label="이미지" value={block.src} onChange={(src) => onChange({ ...block, src })} />
           <Field label="설명 (화면 낭독기용)">
-            <GlassInput className="w-full" clearLabel="설명 지우기" value={block.alt} onValueChange={(alt) => onChange({ ...block, alt })} />
+            <input className="field" value={block.alt} onChange={(e) => onChange({ ...block, alt: e.target.value })} />
           </Field>
         </div>
       );

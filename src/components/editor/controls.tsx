@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Add01Icon, MinusSignIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { FontLoader } from "@/components/FontLoader";
-import { GlassButton, GlassTabs } from "@/components/liquid-glass";
+import { GlassTabs } from "@/components/liquid-glass";
+import { GlassButton } from "@/components/ui/glass-button";
 import { RangeSlider } from "@/components/liquid-glass/controls/RangeSlider";
 import { Switch } from "@/components/liquid-glass/controls/Switch";
-import { GlassPopover, GlassPopoverContent, GlassPopoverTrigger } from "@/components/liquid-glass/glass-popover";
 import { FONTS, FONT_LANGS, fontStack, getFontDef, type FontLang } from "@/lib/fonts";
 import type { TextStyle } from "@/lib/types";
 import { useWebGL2 } from "@/lib/useWebGL2";
@@ -196,72 +196,103 @@ export function FontPicker({
   const current = getFontDef(value);
   const [open, setOpen] = useState(false);
   const [lang, setLang] = useState<FontLang>(current?.lang ?? "ko");
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+
   const sample = FONT_LANGS.find((l) => l.id === lang)!.sample;
-  const pick = (id: string | undefined) => {
-    onChange(id);
-    setOpen(false);
-  };
 
   return (
-    <GlassPopover open={open} onOpenChange={setOpen}>
+    <div ref={ref} className="relative">
       {/* 미리보기용으로 글꼴 이름과 예시 글자만 담긴 작은 파일을 받는다 */}
       <FontLoader defs={FONTS.filter((f) => f.source === "google")} text={PREVIEW_TEXT} />
       {open && <FontLoader defs={FONTS.filter((f) => f.source === "noonnu")} />}
-      <GlassPopoverTrigger className="w-40 justify-between">
-        <span className="truncate" style={{ fontFamily: fontStack(value) }}>
-          {current?.name ?? "기본 글꼴"}
-        </span>
-      </GlassPopoverTrigger>
-      <GlassPopoverContent className="w-72">
-        <GlassTabs
-          aria-label="글꼴 언어"
-          size="sm"
-          className="w-full"
-          value={lang}
-          onValueChange={setLang}
-          options={FONT_LANGS.map((l) => ({ value: l.id, label: l.name }))}
-        />
-        <ul className="mt-2 max-h-80 overflow-y-auto" role="listbox" aria-label="글꼴">
-          {allowDefault && (
-            <li>
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        className="field flex w-40 items-center justify-between gap-2 text-left"
+        style={{ fontFamily: fontStack(value) }}
+      >
+        <span className="truncate">{current?.name ?? "기본 글꼴"}</span>
+        <span aria-hidden="true" className="text-ink-soft">▾</span>
+      </button>
+      {open && (
+        <div className="absolute right-0 z-30 mt-1 w-72 overflow-hidden rounded-xl border border-line bg-surface shadow-xl">
+          <div className="flex border-b border-line">
+            {FONT_LANGS.map((l) => (
               <button
+                key={l.id}
                 type="button"
-                role="option"
-                aria-selected={!value}
-                onClick={() => pick(undefined)}
-                className="w-full rounded-xl px-3 py-2 text-left text-sm hover:bg-black/5 aria-selected:bg-cobalt-soft"
+                aria-pressed={lang === l.id}
+                onClick={() => setLang(l.id)}
+                className="flex-1 py-2 text-sm text-ink-soft aria-pressed:font-semibold aria-pressed:text-cobalt aria-pressed:shadow-[inset_0_-2px_0_var(--cobalt)]"
               >
-                카드 기본 글꼴 따르기
+                {l.name}
               </button>
-            </li>
-          )}
-          {FONTS.filter((f) => f.lang === lang).map((f) => (
-            <li key={f.id}>
-              <button
-                type="button"
-                role="option"
-                aria-selected={value === f.id}
-                onClick={() => pick(f.id)}
-                className="flex w-full items-baseline justify-between gap-2 rounded-xl px-3 py-2 text-left hover:bg-black/5 aria-selected:bg-cobalt-soft"
-              >
-                <span className="min-w-0">
-                  <span className="block truncate text-[15px]" style={{ fontFamily: fontStack(f.id) }}>
-                    {f.name}
+            ))}
+          </div>
+          <ul className="max-h-80 overflow-y-auto py-1" role="listbox" aria-label="글꼴">
+            {allowDefault && (
+              <li>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={!value}
+                  onClick={() => {
+                    onChange(undefined);
+                    setOpen(false);
+                  }}
+                  className="w-full px-3 py-2 text-left text-sm hover:bg-paper aria-selected:bg-cobalt-soft"
+                >
+                  카드 기본 글꼴 따르기
+                </button>
+              </li>
+            )}
+            {FONTS.filter((f) => f.lang === lang).map((f) => (
+              <li key={f.id}>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={value === f.id}
+                  onClick={() => {
+                    onChange(f.id);
+                    setOpen(false);
+                  }}
+                  className="flex w-full items-baseline justify-between gap-2 px-3 py-2 text-left hover:bg-paper aria-selected:bg-cobalt-soft"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-[15px]" style={{ fontFamily: fontStack(f.id) }}>
+                      {f.name}
+                    </span>
+                    <span className="block truncate text-xs text-ink-soft" style={{ fontFamily: fontStack(f.id) }}>
+                      {sample}
+                    </span>
                   </span>
-                  <span className="block truncate text-xs text-ink-soft" style={{ fontFamily: fontStack(f.id) }}>
-                    {sample}
-                  </span>
-                </span>
-                <span className="shrink-0 text-[11px] text-ink-soft">{f.source === "noonnu" ? "눈누" : "Google"}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </GlassPopoverContent>
-    </GlassPopover>
+                  <span className="shrink-0 text-[11px] text-ink-soft">{f.source === "noonnu" ? "눈누" : "Google"}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
   );
 }
 
+/** 글씨 꾸미기: 글꼴, 크기, 색, 굵게/기울임/밑줄, 정렬 */
 export function TextStyleEditor({
   value = {},
   onChange,

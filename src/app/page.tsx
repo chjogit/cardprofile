@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { GlassButton } from "@/components/liquid-glass";
+import { GlassButton } from "@/components/ui/glass-button";
 import { CardView } from "@/components/CardView";
 import { getPreset } from "@/lib/themes";
 import type { Card } from "@/lib/types";

@@ -4,8 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { DemoNotice } from "@/components/DemoNotice";
-import { GlassButton } from "@/components/liquid-glass";
-import { GlassInput } from "@/components/liquid-glass/glass-input";
+import { GlassButton } from "@/components/ui/glass-button";
 import { signIn, signInWithGoogle, signUp } from "@/lib/store";
 import { isSupabaseConfigured } from "@/lib/supabase";
 
@@ -114,27 +113,25 @@ export function LoginForm() {
       <form onSubmit={submit} className="mt-6 flex flex-col gap-3">
         <label className="flex flex-col gap-1.5 text-sm font-medium">
           이메일
-          <GlassInput
-            className="w-full"
-            clearLabel="이메일 지우기"
+          <input
+            className="field"
             type="email"
             required
             autoComplete="email"
             value={email}
-            onValueChange={(v) => setEmail(v)}
+            onChange={(e) => setEmail(e.target.value)}
           />
         </label>
         <label className="flex flex-col gap-1.5 text-sm font-medium">
           비밀번호
-          <GlassInput
-            className="w-full"
-            clearable={false}
+          <input
+            className="field"
             type="password"
             required
             autoComplete={isSignup ? "new-password" : "current-password"}
             minLength={isSignup ? 8 : undefined}
             value={password}
-            onValueChange={(v) => setPassword(v)}
+            onChange={(e) => setPassword(e.target.value)}
           />
         </label>
         {error && <p className="text-sm text-red-600" role="alert">{error}</p>}

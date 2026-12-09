@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CardView } from "@/components/CardView";
 import { DemoNotice } from "@/components/DemoNotice";
-import { GlassButton, GlassTabs } from "@/components/liquid-glass";
+import { GlassTabs } from "@/components/liquid-glass";
+import { GlassButton } from "@/components/ui/glass-button";
 import {
   GlassDialog,
   GlassDialogClose,
@@ -14,14 +15,6 @@ import {
   GlassDialogFooter,
   GlassDialogTitle,
 } from "@/components/liquid-glass/glass-dialog";
-import {
-  GlassDropdownMenu,
-  GlassDropdownMenuContent,
-  GlassDropdownMenuItem,
-  GlassDropdownMenuSeparator,
-  GlassDropdownMenuTrigger,
-} from "@/components/liquid-glass/glass-dropdown-menu";
-import { GlassInput } from "@/components/liquid-glass/glass-input";
 import { GlassToaster, toast } from "@/components/liquid-glass/glass-toast";
 import { CopyLink } from "@/components/lucian/CopyLink";
 import { Delete02Icon, Logout01Icon, UserCircleIcon } from "@hugeicons/core-free-icons";
@@ -142,27 +135,13 @@ export function EditorApp() {
           <GlassButton material="tinted" className="bg-cobalt text-white" onClick={() => save()} disabled={saving || !dirty}>
             {saving ? "저장 중..." : dirty ? "저장" : "저장됨"}
           </GlassButton>
-          <GlassDropdownMenu>
-            <GlassDropdownMenuTrigger aria-label="계정" className="w-10 !px-0">
-              <HugeiconsIcon icon={UserCircleIcon} />
-            </GlassDropdownMenuTrigger>
-            <GlassDropdownMenuContent align="end">
-              <GlassDropdownMenuItem
-                onSelect={async () => {
-                  await signOut();
-                  router.push("/");
-                }}
-              >
-                <HugeiconsIcon icon={Logout01Icon} aria-hidden="true" />
-                로그아웃
-              </GlassDropdownMenuItem>
-              <GlassDropdownMenuSeparator />
-              <GlassDropdownMenuItem destructive onSelect={() => setConfirmDelete(true)}>
-                <HugeiconsIcon icon={Delete02Icon} aria-hidden="true" />
-                계정 삭제
-              </GlassDropdownMenuItem>
-            </GlassDropdownMenuContent>
-          </GlassDropdownMenu>
+          <AccountMenu
+            onSignOut={async () => {
+              await signOut();
+              router.push("/");
+            }}
+            onDelete={() => setConfirmDelete(true)}
+          />
         </div>
       </header>
 
@@ -308,25 +287,87 @@ function UsernameStep({ userId, onDone }: { userId: string; onDone: (name: strin
       <form onSubmit={submit} className="w-full max-w-md">
         <h1 className="text-3xl font-bold">카드 주소를 정해주세요</h1>
         <p className="mt-2 text-ink-soft">다른 사람들이 이 주소로 내 카드를 보게 돼요. 나중에는 바꿀 수 없어요.</p>
-        <GlassInput
-          autoFocus
-          size="lg"
-          className="mt-6 w-full"
-          start={<span className="text-ink-soft">{typeof window !== "undefined" ? location.host : ""}/</span>}
-          clearLabel="주소 지우기"
-          value={name}
-          onValueChange={(v) => {
-            setName(v);
-            setError("");
-          }}
-          placeholder="myname"
-          aria-label="카드 주소"
-        />
+        <div className="mt-6 flex items-center rounded-xl border border-line bg-surface pl-3 focus-within:border-cobalt">
+          <span className="text-ink-soft">{typeof window !== "undefined" ? location.host : ""}/</span>
+          <input
+            autoFocus
+            className="w-full bg-transparent py-3 pr-3 outline-none"
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+              setError("");
+            }}
+            placeholder="myname"
+            aria-label="카드 주소"
+          />
+        </div>
         {error && <p className="mt-2 text-sm text-red-600" role="alert">{error}</p>}
         <GlassButton type="submit" size="lg" material="tinted" className="mt-4 w-full bg-cobalt text-white" disabled={busy || !name}>
           {busy ? "확인 중..." : "이 주소로 시작하기"}
         </GlassButton>
       </form>
     </main>
+  );
+}
+
+/** 계정 메뉴: 아이콘 버튼만 글래스, 펼쳐지는 목록은 평범한 패널 */
+function AccountMenu({ onSignOut, onDelete }: { onSignOut: () => void; onDelete: () => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+
+  const item = "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-paper [&_svg]:size-4";
+  return (
+    <div ref={ref} className="relative">
+      <GlassButton
+        aria-label="계정"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className="w-10 !px-0"
+        icon={<HugeiconsIcon icon={UserCircleIcon} />}
+        onClick={() => setOpen(!open)}
+      />
+      {open && (
+        <div role="menu" className="absolute right-0 z-40 mt-2 w-44 rounded-xl border border-line bg-surface p-1 shadow-lg">
+          <button
+            role="menuitem"
+            type="button"
+            className={item}
+            onClick={() => {
+              setOpen(false);
+              onSignOut();
+            }}
+          >
+            <HugeiconsIcon icon={Logout01Icon} aria-hidden="true" />
+            로그아웃
+          </button>
+          <button
+            role="menuitem"
+            type="button"
+            className={`${item} text-red-600 hover:bg-red-50`}
+            onClick={() => {
+              setOpen(false);
+              onDelete();
+            }}
+          >
+            <HugeiconsIcon icon={Delete02Icon} aria-hidden="true" />
+            계정 삭제
+          </button>
+        </div>
+      )}
+    </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import { Add01Icon, Delete02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { GlassButton } from "@/components/liquid-glass";
+import { GlassButton } from "@/components/ui/glass-button";
 
 import {
   DndContext,
