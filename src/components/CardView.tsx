@@ -5,6 +5,7 @@ import { normalizeUrl, socialUrl } from "@/lib/social";
 import { backgroundCss, hexToRgba } from "@/lib/themes";
 import type { Block, ButtonStyle, Card, Design, IconShape, TextStyle } from "@/lib/types";
 import { FontLoader } from "./FontLoader";
+import { LiquidProfileCard } from "./LiquidProfileCard";
 import { SOCIAL_NAMES, SocialIcon } from "./SocialIcon";
 
 export function textCss(s: TextStyle | undefined, defaultSize: number): CSSProperties {
@@ -170,8 +171,29 @@ export function usedFonts(card: Card): string[] {
 }
 
 /** 카드 한 장. 에디터 미리보기와 공개 페이지가 같은 컴포넌트를 쓴다. */
-export function CardView({ card, className = "" }: { card: Card; className?: string }) {
+export function CardView({ card, className = "", liquid = false }: { card: Card; className?: string; liquid?: boolean }) {
   const d = card.design;
+  const articleClass = "flex w-full max-w-[420px] flex-col gap-4 p-6 sm:p-8";
+  const articleStyle: CSSProperties = {
+    background: hexToRgba(d.cardBg, d.cardOpacity),
+    border: d.borderWidth ? `${d.borderWidth}px solid ${hexToRgba(d.cardBorder, d.blur ? 45 : 100)}` : "none",
+    borderRadius: d.radius,
+    backdropFilter: d.blur ? "blur(18px) saturate(140%)" : undefined,
+    WebkitBackdropFilter: d.blur ? "blur(18px) saturate(140%)" : undefined,
+    boxShadow: d.shadow ? "0 24px 48px -24px rgba(20,20,50,0.3)" : undefined,
+  };
+  const content = (
+    <>
+      {card.blocks.map((b) => (
+        <BlockView key={b.id} block={b} design={d} />
+      ))}
+      {card.blocks.length === 0 && (
+        <p className="py-10 text-center text-sm" style={{ color: "var(--muted)" }}>
+          왼쪽에서 블록을 추가해보세요
+        </p>
+      )}
+    </>
+  );
   return (
     <div
       className={`flex w-full items-center justify-center px-4 py-10 sm:py-16 ${className}`}
@@ -185,26 +207,15 @@ export function CardView({ card, className = "" }: { card: Card; className?: str
       }
     >
       <FontLoader ids={usedFonts(card)} />
-      <article
-        className="flex w-full max-w-[420px] flex-col gap-4 p-6 sm:p-8"
-        style={{
-          background: hexToRgba(d.cardBg, d.cardOpacity),
-          border: d.borderWidth ? `${d.borderWidth}px solid ${hexToRgba(d.cardBorder, d.blur ? 45 : 100)}` : "none",
-          borderRadius: d.radius,
-          backdropFilter: d.blur ? "blur(18px) saturate(140%)" : undefined,
-          WebkitBackdropFilter: d.blur ? "blur(18px) saturate(140%)" : undefined,
-          boxShadow: d.shadow ? "0 24px 48px -24px rgba(20,20,50,0.3)" : undefined,
-        }}
-      >
-        {card.blocks.map((b) => (
-          <BlockView key={b.id} block={b} design={d} />
-        ))}
-        {card.blocks.length === 0 && (
-          <p className="py-10 text-center text-sm" style={{ color: "var(--muted)" }}>
-            왼쪽에서 블록을 추가해보세요
-          </p>
-        )}
-      </article>
+      {liquid ? (
+        <LiquidProfileCard design={d} className={articleClass} style={articleStyle}>
+          {content}
+        </LiquidProfileCard>
+      ) : (
+        <article className={articleClass} style={articleStyle}>
+          {content}
+        </article>
+      )}
     </div>
   );
 }

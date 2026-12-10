@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CardView } from "@/components/CardView";
+import { LIQUID_PROFILE_CARD } from "@/lib/flags";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import { normalizeCard } from "@/lib/themes";
 import type { Block, Card } from "@/lib/types";
@@ -36,7 +37,7 @@ async function PublicCard({ params }: Props) {
   if (!isSupabaseConfigured) return <DemoPublicCard username={username} />;
   const card = await loadCard(username);
   if (!card) notFound();
-  return <CardView card={card} className="min-h-dvh" />;
+  return <CardView card={card} className="min-h-dvh" liquid={LIQUID_PROFILE_CARD} />;
 }
 
 export default function Page(props: Props) {
