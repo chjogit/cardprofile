@@ -68,7 +68,7 @@ function SortableItem({
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={`relative rounded-2xl ${isDragging ? "z-10 ring-2 ring-cobalt" : ""}`}
     >
-      <GlassCard className="rounded-2xl">
+      <GlassCard tint={0.55} className="rounded-2xl">
       <div className="flex items-center gap-1 py-1 pl-1 pr-2">
         <button
           ref={setActivatorNodeRef}

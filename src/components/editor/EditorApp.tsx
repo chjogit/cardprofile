@@ -193,11 +193,11 @@ export function EditorApp() {
 
       <div className="flex min-h-0 flex-1">
         <aside
-          className={`w-full shrink-0 overflow-y-auto border-r border-white/60 bg-white/45 md:block md:w-[400px] ${
+          className={`w-full shrink-0 overflow-y-auto border-r border-white/60 bg-transparent md:block md:w-[400px] ${
             mobileView === "edit" ? "block" : "hidden"
           }`}
         >
-          <div className="sticky top-0 z-10 bg-white/85 px-4 pb-2 pt-4 backdrop-blur-md">
+          <div className="sticky top-0 z-10 bg-white/40 px-4 pb-2 pt-4 backdrop-blur-md">
             <GlassTabs
               aria-label="편집 항목"
               value={tab}
