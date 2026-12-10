@@ -23,7 +23,13 @@
 }
 
 body {
-  background: var(--paper);
+  /* Liquid Glass가 굴절시킬 배경: 코발트·민트·복숭아색 빛 세 개를 겹친 밝은 그라디언트 */
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(60rem 40rem at 8% -10%, rgba(47, 69, 255, 0.28), transparent 60%),
+    radial-gradient(50rem 36rem at 100% 10%, rgba(52, 211, 170, 0.26), transparent 60%),
+    radial-gradient(56rem 40rem at 50% 115%, rgba(255, 160, 120, 0.3), transparent 60%);
+  background-attachment: fixed;
   color: var(--ink);
   font-family: var(--font-plex), system-ui, sans-serif;
   word-break: keep-all;

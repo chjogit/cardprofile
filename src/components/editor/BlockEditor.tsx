@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { uploadImage } from "@/lib/store";
 import type { Block, Design, SocialPlatform } from "@/lib/types";
-import { ColorInput, Row, Segmented, Slider, TextStyleEditor, Toggle } from "./controls";
+import { ColorInput, PlainControls, Row, Segmented, Slider, TextStyleEditor, Toggle } from "./controls";
 import { PLATFORMS, PLATFORM_ORDER, normalizeUrl, socialUrl } from "@/lib/social";
 import { SocialIcon } from "../SocialIcon";
 
@@ -174,11 +174,11 @@ function BlockContent({ block, onChange }: Omit<Props, "design">) {
             return (
               <div key={i} className="flex flex-col gap-1.5">
                 <div className="flex items-center gap-2">
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-paper text-ink">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-paper text-ink">
                     <SocialIcon platform={it.platform} size={18} />
                   </span>
                   <select
-                    className="field w-[7.5rem] shrink-0"
+                    className="field h-10 w-[7.5rem] shrink-0 py-0"
                     aria-label="SNS 종류"
                     value={it.platform}
                     onChange={(e) => set({ platform: e.target.value as SocialPlatform })}
@@ -190,7 +190,7 @@ function BlockContent({ block, onChange }: Omit<Props, "design">) {
                     ))}
                   </select>
                   <input
-                    className="field"
+                    className="field h-10 py-0"
                     aria-label={`${PLATFORMS[it.platform].name} ${PLATFORMS[it.platform].placeholder}`}
                     placeholder={PLATFORMS[it.platform].placeholder}
                     value={it.value}
@@ -198,14 +198,14 @@ function BlockContent({ block, onChange }: Omit<Props, "design">) {
                   />
                   <button
                     type="button"
-                    className="btn btn-ghost shrink-0 px-3"
+                    className="btn btn-ghost h-10 w-10 shrink-0 !p-0"
                     aria-label="이 아이콘 빼기"
                     onClick={() => onChange({ ...block, items: block.items.filter((_, j) => j !== i) })}
                   >
                     ✕
                   </button>
                 </div>
-                <div className="pl-11">
+                <div className="pl-12">
                   <ResolvedUrl url={socialUrl(it.platform, it.value)} />
                 </div>
               </div>
@@ -428,9 +428,11 @@ function BlockDesign({ block, design, onChange }: Props) {
   }
 }
 
+// 블록 카드 안은 Liquid Glass 없이 평범한 컨트롤로 그린다(카드 머리의 휴지통만 글래스).
 export function BlockEditor(props: Props) {
   const [view, setView] = useState<"content" | "design">("content");
   return (
+    <PlainControls.Provider value={true}>
     <div className="flex flex-col gap-3">
       {props.block.type !== "divider" && (
         <Segmented
@@ -450,5 +452,6 @@ export function BlockEditor(props: Props) {
         <BlockDesign {...props} />
       )}
     </div>
+    </PlainControls.Provider>
   );
 }

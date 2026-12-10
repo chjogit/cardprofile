@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { GlassButton } from "@/components/ui/glass-button";
 import { CardView } from "@/components/CardView";
 import { getPreset } from "@/lib/themes";
 import type { Card } from "@/lib/types";
@@ -62,12 +63,12 @@ export default function Home() {
           CardProfile
         </Link>
         <nav className="flex items-center gap-2">
-          <Link href="/login" className="btn btn-ghost">
-            로그인
-          </Link>
-          <Link href="/login?mode=signup" className="btn btn-primary hidden sm:inline-flex">
-            카드 만들기
-          </Link>
+          <GlassButton asChild>
+            <Link href="/login">로그인</Link>
+          </GlassButton>
+          <GlassButton asChild material="tinted" className="hidden bg-cobalt text-white sm:inline-flex">
+            <Link href="/login?mode=signup">카드 만들기</Link>
+          </GlassButton>
         </nav>
       </header>
 
@@ -83,9 +84,9 @@ export default function Home() {
             휴대폰에서도 그대로 보여요.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/login?mode=signup" className="btn btn-primary px-6 py-3 text-base">
-              무료로 카드 만들기
-            </Link>
+            <GlassButton asChild size="lg" material="tinted" className="bg-cobalt text-white">
+              <Link href="/login?mode=signup">무료로 카드 만들기</Link>
+            </GlassButton>
           </div>
           <p className="mt-6 text-sm text-ink-soft">
             주소는 <span className="font-semibold text-ink">cardprofile.app/내아이디</span> 형태로

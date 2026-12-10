@@ -1,9 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { FontLoader } from "@/components/FontLoader";
+import { GlassTabs } from "@/components/liquid-glass";
+import { RangeSlider } from "@/components/liquid-glass/controls/RangeSlider";
+import { Switch } from "@/components/liquid-glass/controls/Switch";
 import { FONTS, FONT_LANGS, fontStack, getFontDef, type FontLang } from "@/lib/fonts";
 import type { TextStyle } from "@/lib/types";
+import { useWebGL2 } from "@/lib/useWebGL2";
+
+/** true면 이 아래 컨트롤은 Liquid Glass 없이 평범하게 그린다(블록 카드 안). */
+export const PlainControls = createContext(false);
 
 export function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -70,25 +77,38 @@ export function Segmented<T extends string>({
   // true면 가로폭을 가득 채우고 버튼을 같은 너비로 나눈다
   fill?: boolean;
 }) {
+  const plain = useContext(PlainControls);
+  if (plain) {
+    return (
+      <div
+        role="group"
+        aria-label={label}
+        className={`rounded-lg border border-line bg-surface p-0.5 ${fill ? "grid grid-flow-col auto-cols-fr" : "flex"}`}
+      >
+        {options.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            title={o.title}
+            aria-pressed={value === o.value}
+            onClick={() => onChange(o.value)}
+            className="min-w-8 rounded-md px-2 py-1 text-center text-xs text-ink-soft aria-pressed:bg-ink aria-pressed:text-white"
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+    );
+  }
   return (
-    <div
-      role="group"
+    <GlassTabs
       aria-label={label}
-      className={`rounded-lg border border-line bg-surface p-0.5 ${fill ? "grid grid-flow-col auto-cols-fr" : "flex"}`}
-    >
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          title={o.title}
-          aria-pressed={value === o.value}
-          onClick={() => onChange(o.value)}
-          className="min-w-8 rounded-md px-2 py-1 text-center text-xs text-ink-soft aria-pressed:bg-ink aria-pressed:text-white"
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
+      size="sm"
+      className={fill ? "w-full" : undefined}
+      value={value}
+      onValueChange={onChange}
+      options={options.map((o) => ({ value: o.value, label: o.label, "aria-label": o.title }))}
+    />
   );
 }
 
@@ -109,18 +129,28 @@ export function Slider({
   onChange: (v: number) => void;
   label: string;
 }) {
+  const webgl = useWebGL2();
+  const plain = useContext(PlainControls);
+  const gl = webgl && !plain;
+  // 줄 왼쪽에 이미 이름이 있어서, 슬라이더 자체의 이름은 화면 낭독기에만 들려준다
   return (
     <span className="flex items-center gap-2">
-      <input
-        type="range"
-        aria-label={label}
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="w-28 accent-[var(--cobalt)]"
-      />
+      {gl ? (
+        <span className="w-32 [&_label]:sr-only">
+          <RangeSlider size="sm" color="#2f45ff" label={label} showValue={false} min={min} max={max} step={step} value={value} onChange={onChange} />
+        </span>
+      ) : (
+        <input
+          type="range"
+          aria-label={label}
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          onChange={(e) => onChange(Number(e.target.value))}
+          className="w-32 accent-[var(--cobalt)]"
+        />
+      )}
       <span className="w-10 text-right text-xs tabular-nums text-ink-soft">
         {value}
         {unit}
@@ -129,21 +159,52 @@ export function Slider({
   );
 }
 
-export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+/** 켜고 끄는 스위치. showLabel이면 이름을 스위치 왼쪽에 보여준다. */
+export function SwitchControl({
+  checked,
+  onChange,
+  label,
+  showLabel,
+  disabled,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  label: string;
+  showLabel?: boolean;
+  disabled?: boolean;
+}) {
+  const webgl = useWebGL2();
+  const plain = useContext(PlainControls);
+  const gl = webgl && !plain;
+  if (gl) {
+    return (
+      <span className={showLabel ? "text-sm" : "[&_label]:sr-only"}>
+        <Switch size="sm" labelSide="left" color="#2f45ff" label={label} checked={checked} disabled={disabled} onChange={onChange} />
+      </span>
+    );
+  }
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      onClick={() => onChange(!checked)}
-      className="relative h-6 w-10 rounded-full bg-line transition-colors aria-checked:bg-cobalt"
-    >
-      <span
-        className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-[left] ${checked ? "left-[18px]" : "left-0.5"}`}
-      />
-    </button>
+    <span className="flex items-center gap-2 text-sm">
+      {showLabel && <span aria-hidden="true">{label}</span>}
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-label={label}
+        disabled={disabled}
+        onClick={() => onChange(!checked)}
+        className="relative h-6 w-10 rounded-full bg-line transition-colors aria-checked:bg-cobalt disabled:opacity-60"
+      >
+        <span
+          className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-[left] motion-reduce:transition-none ${checked ? "left-[18px]" : "left-0.5"}`}
+        />
+      </button>
+    </span>
   );
+}
+
+export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  return <SwitchControl checked={checked} onChange={onChange} label={label} />;
 }
 
 const PREVIEW_TEXT =
