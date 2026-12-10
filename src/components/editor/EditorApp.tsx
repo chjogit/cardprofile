@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CardView } from "@/components/CardView";
+import { LIQUID_PROFILE_CARD } from "@/lib/flags";
 import { DemoNotice } from "@/components/DemoNotice";
 import { GlassTabs } from "@/components/liquid-glass";
 import { GlassButton } from "@/components/ui/glass-button";
@@ -243,7 +244,7 @@ export function EditorApp() {
                   : "w-full md:rounded-xl"
               }`}
             >
-              <CardView card={card} className="min-h-full" />
+              <CardView card={card} className="min-h-full" liquid={LIQUID_PROFILE_CARD} />
             </div>
           </div>
         </section>

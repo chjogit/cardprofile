@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { CardView } from "@/components/CardView";
+import { LIQUID_PROFILE_CARD } from "@/lib/flags";
 import { getDemoPublicProfile } from "@/lib/store";
 import { normalizeCard } from "@/lib/themes";
 import type { Card } from "@/lib/types";
@@ -20,7 +21,7 @@ export function DemoPublicCard({ username }: { username: string }) {
   const parsed = JSON.parse(raw) as Card | null;
   const card = parsed && normalizeCard(parsed);
   if (card === null) return <NotFoundCard />;
-  return <CardView card={card} className="min-h-dvh" />;
+  return <CardView card={card} className="min-h-dvh" liquid={LIQUID_PROFILE_CARD} />;
 }
 
 const noopSubscribe = () => () => {};
