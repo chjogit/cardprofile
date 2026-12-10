@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { FontLoader } from "@/components/FontLoader";
 import { GlassTabs } from "@/components/liquid-glass";
 import { RangeSlider } from "@/components/liquid-glass/controls/RangeSlider";
@@ -9,7 +10,7 @@ import { FONTS, FONT_LANGS, fontStack, getFontDef, type FontLang } from "@/lib/f
 import type { TextStyle } from "@/lib/types";
 import { useWebGL2 } from "@/lib/useWebGL2";
 
-/** true면 이 아래 컨트롤은 Liquid Glass 없이 평범하게 그린다(블록 카드 안). */
+/** true면 이 아래 슬라이더·스위치는 Liquid Glass 없이 평범하게 그린다(블록 카드 안). 선택창은 늘 리퀴드. */
 export const PlainControls = createContext(false);
 
 export function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -77,34 +78,11 @@ export function Segmented<T extends string>({
   // true면 가로폭을 가득 채우고 버튼을 같은 너비로 나눈다
   fill?: boolean;
 }) {
-  const plain = useContext(PlainControls);
-  if (plain) {
-    return (
-      <div
-        role="group"
-        aria-label={label}
-        className={`rounded-lg border border-line bg-surface p-0.5 ${fill ? "grid grid-flow-col auto-cols-fr" : "flex"}`}
-      >
-        {options.map((o) => (
-          <button
-            key={o.value}
-            type="button"
-            title={o.title}
-            aria-pressed={value === o.value}
-            onClick={() => onChange(o.value)}
-            className="min-w-8 rounded-md px-2 py-1 text-center text-xs text-ink-soft aria-pressed:bg-ink aria-pressed:text-white"
-          >
-            {o.label}
-          </button>
-        ))}
-      </div>
-    );
-  }
   return (
     <GlassTabs
       aria-label={label}
       size="sm"
-      className={fill ? "w-full" : undefined}
+      className={fill ? "w-full [&>button]:flex-1" : undefined}
       value={value}
       onValueChange={onChange}
       options={options.map((o) => ({ value: o.value, label: o.label, "aria-label": o.title }))}
@@ -207,6 +185,27 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
   return <SwitchControl checked={checked} onChange={onChange} label={label} />;
 }
 
+type MenuPos = { left: number; top?: number; bottom?: number; width: number; maxHeight: number };
+
+const MENU_W = 288;
+const MENU_MAX_H = 380;
+const GAP = 4;
+const EDGE = 8;
+
+/** 버튼 아래에 띄우되, 아래 자리가 모자라고 위가 더 넓으면 위로 연다. 좌우는 화면 안에 맞춘다. */
+function menuPosition(b: DOMRect): MenuPos {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const width = Math.min(MENU_W, vw - EDGE * 2);
+  const left = Math.min(Math.max(EDGE, b.right - width), vw - EDGE - width);
+  const below = vh - b.bottom - GAP - EDGE;
+  const above = b.top - GAP - EDGE;
+  if (below >= Math.min(MENU_MAX_H, 240) || below >= above) {
+    return { left, top: b.bottom + GAP, width, maxHeight: Math.min(MENU_MAX_H, below) };
+  }
+  return { left, bottom: vh - b.top + GAP, width, maxHeight: Math.min(MENU_MAX_H, above) };
+}
+
 const PREVIEW_TEXT =
   FONTS.map((f) => f.name).join("") + FONT_LANGS.map((l) => l.sample).join("") + "기본글꼴";
 
@@ -224,11 +223,32 @@ export function FontPicker({
   const [open, setOpen] = useState(false);
   const [lang, setLang] = useState<FontLang>(current?.lang ?? "ko");
   const ref = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<MenuPos | null>(null);
+
+  // 목록은 body에 띄운다(포털). 블록 카드·드래그 목록이 만드는 쌓임 맥락과 overflow에 갇히지 않게.
+  // 위치는 버튼 기준으로 계산하고, 스크롤·창 크기가 바뀌면 따라간다.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const b = buttonRef.current?.getBoundingClientRect();
+      if (b) setPos(menuPosition(b));
+    };
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
     const close = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+      const t = e.target as Node;
+      if (!ref.current?.contains(t) && !menuRef.current?.contains(t)) setOpen(false);
     };
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     document.addEventListener("mousedown", close);
@@ -247,6 +267,7 @@ export function FontPicker({
       <FontLoader defs={FONTS.filter((f) => f.source === "google")} text={PREVIEW_TEXT} />
       {open && <FontLoader defs={FONTS.filter((f) => f.source === "noonnu")} />}
       <button
+        ref={buttonRef}
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
@@ -256,8 +277,12 @@ export function FontPicker({
         <span className="truncate">{current?.name ?? "기본 글꼴"}</span>
         <span aria-hidden="true" className="text-ink-soft">▾</span>
       </button>
-      {open && (
-        <div className="absolute right-0 z-30 mt-1 w-72 overflow-hidden rounded-xl border border-line bg-surface shadow-xl">
+      {open && pos && createPortal(
+        <div
+          ref={menuRef}
+          className="fixed z-50 flex flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-xl"
+          style={{ left: pos.left, top: pos.top, bottom: pos.bottom, width: pos.width, maxHeight: pos.maxHeight }}
+        >
           <div className="flex border-b border-line">
             {FONT_LANGS.map((l) => (
               <button
@@ -271,7 +296,7 @@ export function FontPicker({
               </button>
             ))}
           </div>
-          <ul className="max-h-80 overflow-y-auto py-1" role="listbox" aria-label="글꼴">
+          <ul className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-1" role="listbox" aria-label="글꼴">
             {allowDefault && (
               <li>
                 <button
@@ -313,7 +338,8 @@ export function FontPicker({
               </li>
             ))}
           </ul>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );
