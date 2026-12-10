@@ -428,7 +428,7 @@ function BlockDesign({ block, design, onChange }: Props) {
   }
 }
 
-// 블록 카드 안은 Liquid Glass 없이 평범한 컨트롤로 그린다(카드 머리의 휴지통만 글래스).
+// 블록 카드 안의 슬라이더·스위치는 평범한 컨트롤로 그린다. 선택창(Segmented)은 리퀴드 렌즈를 쓴다.
 export function BlockEditor(props: Props) {
   const [view, setView] = useState<"content" | "design">("content");
   return (

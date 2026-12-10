@@ -4,6 +4,7 @@ import { Add01Icon, Delete02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { GlassCard } from "@/components/liquid-glass";
 import { GlassButton } from "@/components/ui/glass-button";
+import { LiquidCard } from "@/components/ui/liquid-card";
 
 import {
   DndContext,
@@ -26,6 +27,12 @@ import { useState } from "react";
 import { BLOCK_LABELS, createBlock } from "@/lib/defaults";
 import type { Block, BlockType, Design } from "@/lib/types";
 import { BlockEditor } from "./BlockEditor";
+
+/**
+ * 시험용: 블록 카드를 움직이는 Liquid Glass로. 접힌 카드는 마우스를 올리면 출렁이고 누르면 커지며,
+ * 열고 닫을 때 한 번 출렁인다. 펼친 카드(편집 중)는 가만히 있다. false로 바꾸면 예전 GlassCard로 돌아간다.
+ */
+const LIQUID_BLOCK_CARDS = true;
 
 function summary(b: Block) {
   switch (b.type) {
@@ -68,7 +75,7 @@ function SortableItem({
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={`relative rounded-2xl ${isDragging ? "z-10 ring-2 ring-cobalt" : ""}`}
     >
-      <GlassCard tint={0.55} className="rounded-2xl">
+      <BlockCard open={open}>
       <div className="flex items-center gap-1 py-1 pl-1 pr-2">
         <button
           ref={setActivatorNodeRef}
@@ -102,8 +109,23 @@ function SortableItem({
           <BlockEditor block={block} design={design} onChange={onChange} />
         </div>
       )}
-      </GlassCard>
+      </BlockCard>
     </li>
+  );
+}
+
+function BlockCard({ open, children }: { open: boolean; children: React.ReactNode }) {
+  if (!LIQUID_BLOCK_CARDS) {
+    return (
+      <GlassCard tint={0.55} className="rounded-2xl">
+        {children}
+      </GlassCard>
+    );
+  }
+  return (
+    <LiquidCard tint={0.55} swell={!open} pulse={open} className="rounded-2xl">
+      {children}
+    </LiquidCard>
   );
 }
 
